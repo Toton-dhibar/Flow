@@ -3,12 +3,11 @@ package io.github.aedev.flow.innertube.models.response
 import io.github.aedev.flow.innertube.models.AccountInfo
 import io.github.aedev.flow.innertube.models.Runs
 import io.github.aedev.flow.innertube.models.Thumbnails
-import io.github.aedev.flow.innertube.models.Thumbnail
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class AccountMenuResponse(
-    val actions: List<Action>,
+    val actions: List<Action> = emptyList(),
 ) {
     @Serializable
     data class Action(
@@ -24,26 +23,28 @@ data class AccountMenuResponse(
             ) {
                 @Serializable
                 data class MultiPageMenuRenderer(
-                    val header: Header?,
+                    val header: Header? = null,
                 ) {
                     @Serializable
                     data class Header(
-                        val activeAccountHeaderRenderer: ActiveAccountHeaderRenderer,
+                        val activeAccountHeaderRenderer: ActiveAccountHeaderRenderer? = null,
                     ) {
                         @Serializable
                         data class ActiveAccountHeaderRenderer(
-                            val accountName: Runs,
-                            val email: Runs?,
-                            val channelHandle: Runs?,
-                            val accountPhoto: Thumbnails,
+                            val accountName: Runs? = null,
+                            val email: Runs? = null,
+                            val channelHandle: Runs? = null,
+                            val accountPhoto: Thumbnails? = null,
                         ) {
-                            fun toAccountInfo() =
-                                AccountInfo(
-                                    name = accountName.runs!!.first().text,
+                            fun toAccountInfo(): AccountInfo? {
+                                val name = accountName?.runs?.firstOrNull()?.text?.takeIf(String::isNotBlank) ?: return null
+                                return AccountInfo(
+                                    name = name,
                                     email = email?.runs?.first()?.text,
                                     channelHandle = channelHandle?.runs?.first()?.text,
-                                    thumbnailUrl = accountPhoto.thumbnails.lastOrNull()?.url,
+                                    thumbnailUrl = accountPhoto?.thumbnails?.lastOrNull()?.url,
                                 )
+                            }
                         }
                     }
                 }

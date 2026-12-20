@@ -25,6 +25,33 @@ class YouTubeAccountSessionValidationTest {
     }
 
     @Test
+    fun `account name validates session when optional profile fields are absent`() {
+        val response =
+            """
+            {
+              "actions": [{
+                "openPopupAction": {
+                  "popup": {
+                    "multiPageMenuRenderer": {
+                      "header": {
+                        "activeAccountHeaderRenderer": {
+                          "accountName": {"runs": [{"text": "Test account", "navigationEndpoint": null}]}
+                        }
+                      }
+                    }
+                  }
+                }
+              }]
+            }
+            """.trimIndent()
+
+        val (account, _) = accountMenuClient(200, response).fetchAccountInfo(cookies(), "desktop Chrome UA", "")
+
+        assertThat(account.name).isEqualTo("Test account")
+        assertThat(account.thumbnailUrl).isNull()
+    }
+
+    @Test
     fun `account menu forbidden error preserves the response code`() {
         val client = accountMenuClient(403, "")
 

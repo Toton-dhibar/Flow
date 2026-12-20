@@ -71,7 +71,7 @@ internal class YouTubeAccountProfileClient(
                 } catch (_: SerializationException) {
                     throw IllegalArgumentException("YouTube did not return an account profile.")
                 }
-            val renderer =
+            val account =
                 menu.actions
                     .firstNotNullOfOrNull { action ->
                         action.openPopupAction
@@ -79,18 +79,9 @@ internal class YouTubeAccountProfileClient(
                             .multiPageMenuRenderer
                             .header
                             ?.activeAccountHeaderRenderer
+                            ?.toAccountInfo()
                     }
                     ?: throw IllegalArgumentException("YouTube did not return an account profile.")
-            val name =
-                renderer.accountName.runs?.firstOrNull()?.text?.takeIf(String::isNotBlank)
-                    ?: throw IllegalArgumentException("YouTube did not return an account profile.")
-            val account =
-                AccountInfo(
-                    name = name,
-                    email = renderer.email?.runs?.firstOrNull()?.text,
-                    channelHandle = renderer.channelHandle?.runs?.firstOrNull()?.text,
-                    thumbnailUrl = renderer.accountPhoto.thumbnails.lastOrNull()?.url,
-                )
             account to cookies.withRotatedCookies(rotatedYouTubeCookies(response.headers.values("Set-Cookie")))
         }
     }
