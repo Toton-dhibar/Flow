@@ -39,19 +39,7 @@ internal fun rotatedYouTubeCookies(setCookieHeaders: List<String>): Map<String, 
         }.toMap()
 
 internal fun accountOrigin(host: String): String? =
-    when {
-        host == "youtube.com" || host.endsWith(".youtube.com") -> {
-            if (host == "music.youtube.com" || host.endsWith(".music.youtube.com")) {
-                "https://music.youtube.com"
-            } else {
-                "https://www.youtube.com"
-            }
-        }
-
-        else -> {
-            null
-        }
-    }
+    if (host == "youtube.com" || host.endsWith(".youtube.com")) "https://$host" else null
 
 internal fun accountHeaders(
     credentials: YouTubeAccountCredentials,
@@ -61,14 +49,13 @@ internal fun accountHeaders(
 ): Map<String, String>? {
     val origin = accountOrigin(host) ?: return null
     if (!credentials.valid) return null
+    val hostCookies = credentials.cookies.cookiesForHost(host)
     val cookie = credentials.cookies.cookieHeader(host, path)
+    val signingCookie = signingCookieValue(hostCookies) ?: return null
     if (cookie.isBlank() || credentials.userAgent.isBlank()) return null
     return buildMap {
-        put(
-            "Cookie",
-            cookie,
-        )
-        put("Authorization", sapisidHash(timestampSeconds, credentials.cookies.sapisid, origin))
+        put("Cookie", cookie)
+        put("Authorization", sapisidHash(timestampSeconds, signingCookie, origin))
         put("Origin", origin)
         put("X-Origin", origin)
         put("Referer", "$origin/")

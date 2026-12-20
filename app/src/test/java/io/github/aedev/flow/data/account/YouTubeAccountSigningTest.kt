@@ -36,6 +36,7 @@ class YouTubeAccountSigningTest {
             assertThat(request.header("X-Goog-AuthUser")).isEqualTo("0")
             assertThat(request.header("X-Goog-Visitor-Id")).isEqualTo("visitor-value")
             assertThat(request.header("User-Agent")).isEqualTo("Mozilla/5.0 test")
+            assertThat(request.header("Cookie")!!.split("; ").map { it.substringBefore("=") }).containsNoDuplicates()
         }
     }
 
@@ -49,6 +50,17 @@ class YouTubeAccountSigningTest {
     }
 
     @Test
+    fun `omits visitor header when visitor data is empty`() {
+        val request = intercept(
+            "https://www.youtube.com/youtubei/v1/browse",
+            sessionCredentials = credentials(visitorData = ""),
+        )
+
+        assertThat(request.header("X-Goog-Visitor-Id")).isNull()
+        assertThat(request.header("User-Agent")).isEqualTo("Mozilla/5.0 test")
+    }
+
+    @Test
     fun `updates rotated YouTube cookie values`() {
         val updated =
             credentials().cookies.withRotatedCookies(
@@ -58,8 +70,11 @@ class YouTubeAccountSigningTest {
         assertThat(updated.cookieHeader("www.youtube.com", "/")).contains("SID=rotated-sid")
     }
 
-    private fun intercept(url: String): Request {
-        val source = TestCredentialSource(credentials())
+    private fun intercept(
+        url: String,
+        sessionCredentials: YouTubeAccountCredentials = credentials(),
+    ): Request {
+        val source = TestCredentialSource(sessionCredentials)
         val interceptor = YouTubeAccountInterceptor(source) { 1_700_000_000 }
         val request = Request.Builder().url(url).build()
         val chain = mockk<Interceptor.Chain>()
@@ -79,19 +94,21 @@ class YouTubeAccountSigningTest {
         return captured.captured
     }
 
-    private fun credentials() =
+    private fun credentials(visitorData: String = "visitor-value") =
         YouTubeAccountCredentials(
             cookies =
                 ParsedCookieFile(
                     listOf(
+                        NetscapeCookie(".google.com", true, "/", true, 0, "SAPISID", "google-sapisid"),
                         NetscapeCookie(".google.com", true, "/", true, 0, "SID", "google-sid"),
                         NetscapeCookie(".youtube.com", true, "/", true, 0, "SID", "sid-value"),
                         NetscapeCookie(".youtube.com", true, "/", true, 0, "SID", "duplicate-sid"),
+                        NetscapeCookie(".youtube.com", true, "/", true, 0, "SAPISID", "sapisid-value"),
                     ),
                     "sapisid-value",
                 ),
             userAgent = "Mozilla/5.0 test",
-            visitorData = "visitor-value",
+            visitorData = visitorData,
             accountName = "Account",
             avatarUrl = null,
         )

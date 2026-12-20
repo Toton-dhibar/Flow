@@ -239,7 +239,7 @@ internal class YouTubeAccountSession
 
         private fun persist(value: YouTubeAccountCredentials) {
             check(preferences.edit().putString(KEY_CREDENTIALS, json.encodeToString(value.toStored())).commit()) {
-                "Could not securely save the YouTube session."
+                "Could not securely save the YouTube session with Android Keystore."
             }
         }
 

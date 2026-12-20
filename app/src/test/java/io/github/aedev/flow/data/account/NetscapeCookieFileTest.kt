@@ -97,6 +97,51 @@ class NetscapeCookieFileTest {
     }
 
     @Test
+    fun `cookies for host exclude Google rows and prefer youtube parent-domain duplicates`() {
+        val parsed =
+            parseNetscapeCookieFile(
+                """
+                .google.com	TRUE	/	TRUE	0	SID	google-sid
+                .google.co.in	TRUE	/	TRUE	0	HSID	google-hsid
+                .youtube.com	TRUE	/	TRUE	0	SID	youtube-parent-sid
+                www.youtube.com	FALSE	/	TRUE	0	SID	youtube-host-sid
+                #HttpOnly_.youtube.com	TRUE	/	TRUE	0	SSID	youtube-ssid
+                .youtube.com	TRUE	/	TRUE	0	HSID	youtube-hsid
+                .youtube.com	TRUE	/	TRUE	0	SAPISID	youtube-sapisid
+                .youtube.com	TRUE	/	TRUE	0	LOGIN_INFO	youtube-login
+                """.trimIndent(),
+            )
+
+        val hostCookies = parsed.cookiesForHost("www.youtube.com")
+
+        assertThat(hostCookies.map { it.name }).containsNoDuplicates()
+        assertThat(hostCookies.map { it.domain }).doesNotContain(".google.com")
+        assertThat(hostCookies.map { it.domain }).doesNotContain(".google.co.in")
+        assertThat(hostCookies.single { it.name == "SID" }.value).isEqualTo("youtube-parent-sid")
+        assertThat(hostCookies.single { it.name == "SSID" }.value).isEqualTo("youtube-ssid")
+    }
+
+    @Test
+    fun `required-cookie validation ignores Google cookie names`() {
+        val failure =
+            assertThrows(IllegalArgumentException::class.java) {
+                parseNetscapeCookieFile(
+                    """
+                    .google.com	TRUE	/	TRUE	0	SID	google-sid
+                    .google.com	TRUE	/	TRUE	0	HSID	google-hsid
+                    .google.com	TRUE	/	TRUE	0	SSID	google-ssid
+                    .google.com	TRUE	/	TRUE	0	SAPISID	google-sapisid
+                    .google.com	TRUE	/	TRUE	0	LOGIN_INFO	google-login
+                    .youtube.com	TRUE	/	TRUE	0	SID	youtube-sid
+                    """.trimIndent(),
+                )
+            }
+
+        assertThat(failure).hasMessageThat().contains("HSID")
+        assertThat(failure).hasMessageThat().doesNotContain("google-sid")
+    }
+
+    @Test
     fun `reads optional user agent hints and defaults to desktop Chrome`() {
         val file =
             """
@@ -115,19 +160,21 @@ class NetscapeCookieFileTest {
     }
 
     @Test
-    fun `falls back to a signing cookie from another domain only when YouTube has none`() {
-        val parsed =
-            parseNetscapeCookieFile(
-                """
-                .google.com	TRUE	/	TRUE	0	__Secure-3PAPISID	google-sapisid
-                .youtube.com	TRUE	/	TRUE	0	SID	sid-value
-                .youtube.com	TRUE	/	TRUE	0	HSID	hsid-value
-                .youtube.com	TRUE	/	TRUE	0	SSID	ssid-value
-                .youtube.com	TRUE	/	TRUE	0	LOGIN_INFO	login-value
-                """.trimIndent(),
-            )
+    fun `rejects a signing cookie that exists only on another domain`() {
+        val failure =
+            assertThrows(IllegalArgumentException::class.java) {
+                parseNetscapeCookieFile(
+                    """
+                    .google.com	TRUE	/	TRUE	0	__Secure-3PAPISID	google-sapisid
+                    .youtube.com	TRUE	/	TRUE	0	SID	sid-value
+                    .youtube.com	TRUE	/	TRUE	0	HSID	hsid-value
+                    .youtube.com	TRUE	/	TRUE	0	SSID	ssid-value
+                    .youtube.com	TRUE	/	TRUE	0	LOGIN_INFO	login-value
+                    """.trimIndent(),
+                )
+            }
 
-        assertThat(parsed.sapisid).isEqualTo("google-sapisid")
-        assertThat(parsed.cookieHeader("www.youtube.com", "/")).doesNotContain("google-sapisid")
+        assertThat(failure).hasMessageThat().contains("SAPISID or __Secure-3PAPISID")
+        assertThat(failure).hasMessageThat().doesNotContain("google-sapisid")
     }
 }

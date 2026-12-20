@@ -7,11 +7,12 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicReference
 
-class YouTubeAccountSessionValidationTest {
+class YouTubeAccountProfileClientTest {
     @Test
     fun `account menu response validates session and returns account name and avatar`() {
         val captured = AtomicReference<Request>()
@@ -22,6 +23,21 @@ class YouTubeAccountSessionValidationTest {
         assertThat(account.thumbnailUrl).isEqualTo("https://example.com/avatar.jpg")
         assertThat(captured.get().header("User-Agent")).isEqualTo("desktop Chrome UA")
         assertThat(captured.get().url.encodedPath).isEqualTo("/youtubei/v1/account/account_menu")
+        assertThat(captured.get().header("Content-Type")).isEqualTo("application/json")
+        assertThat(captured.get().header("X-YouTube-Client-Name")).isEqualTo("1")
+        assertThat(captured.get().header("X-YouTube-Client-Version")).isNotEmpty()
+        assertThat(captured.get().header("Cookie")).contains("SID=sid-value")
+        val authorization = captured.get().header("Authorization").orEmpty()
+        val timestamp = authorization.removePrefix("SAPISIDHASH ").substringBefore("_").toLong()
+        assertThat(authorization).isEqualTo(sapisidHash(timestamp, "sapisid-value", "https://www.youtube.com"))
+        assertThat(captured.get().header("Origin")).isEqualTo("https://www.youtube.com")
+        assertThat(captured.get().header("X-Origin")).isEqualTo("https://www.youtube.com")
+        assertThat(captured.get().header("Referer")).isEqualTo("https://www.youtube.com/")
+        assertThat(captured.get().header("X-Goog-AuthUser")).isEqualTo("0")
+        assertThat(captured.get().header("X-Goog-Visitor-Id")).isNull()
+        val bodyBuffer = Buffer()
+        captured.get().body?.writeTo(bodyBuffer)
+        assertThat(bodyBuffer.readUtf8()).contains("\"clientName\":\"WEB\"")
     }
 
     @Test
@@ -53,14 +69,16 @@ class YouTubeAccountSessionValidationTest {
 
     @Test
     fun `account menu forbidden error preserves the response code`() {
-        val client = accountMenuClient(403, "")
+        val client = accountMenuClient(403, """{"error":{"message":"private-token"}}""")
 
         val failure =
             assertThrows(IllegalArgumentException::class.java) {
                 client.fetchAccountInfo(cookies(), "desktop Chrome UA", "")
             }
 
-        assertThat(failure).hasMessageThat().contains("YouTube rejected the account profile request (403)")
+        assertThat(failure).hasMessageThat().contains("HTTP 403")
+        assertThat(failure).hasMessageThat().contains("session rejected")
+        assertThat(failure).hasMessageThat().doesNotContain("private-token")
     }
 
     @Test
@@ -72,7 +90,9 @@ class YouTubeAccountSessionValidationTest {
                 client.fetchAccountInfo(cookies(), "desktop Chrome UA", "")
             }
 
-        assertThat(failure).hasMessageThat().isEqualTo("YouTube did not return an account profile.")
+        assertThat(failure).hasMessageThat().isEqualTo(
+            "YouTube did not return an account profile (HTTP 200, signed-out response).",
+        )
     }
 
     private fun accountMenuClient(

@@ -62,32 +62,15 @@ internal class YouTubeAccountViewModel
                 } catch (failure: Exception) {
                     if (failure is CancellationException) throw failure
                     _importError.value = failure.message ?: context.getString(R.string.youtube_account_import_failed)
-                    Log.w(
-                        TAG,
-                        "Cookie import failed (${failure.javaClass.simpleName}): ${failure.message.redactSensitiveValues()}",
-                    )
+                    Log.w(TAG, "Cookie import failed (${failure.javaClass.simpleName})")
                 } finally {
                     _importing.value = false
                 }
             }
         }
 
-        private fun String?.redactSensitiveValues(): String =
-            this
-                ?.replace(SENSITIVE_HEADER_PATTERN) { match ->
-                    "${match.groupValues[1]}[REDACTED]"
-                }?.replace(SENSITIVE_VALUE_PATTERN) { match ->
-                    "${match.groupValues[1]}${match.groupValues[2]}[REDACTED]"
-                } ?: context.getString(R.string.youtube_account_import_failed)
-
         private companion object {
             const val TAG = "YouTubeAccount"
-            val SENSITIVE_HEADER_PATTERN =
-                Regex("""(?i)\b(cookie|authorization)\s*[:=]\s*[^\r\n]*""")
-            val SENSITIVE_VALUE_PATTERN =
-                Regex(
-                    """(?i)\b(sapisid|sid|hsid|ssid|login_info|token)\b(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)""",
-                )
         }
 
         fun signOut() {

@@ -64,12 +64,20 @@ internal class YouTubeAccountProfileClient(
                 .post(requestBody.toRequestBody(JSON_MEDIA_TYPE))
                 .build()
         return client.newCall(request).execute().use { response ->
-            require(response.isSuccessful) { "YouTube rejected the account profile request (${response.code})." }
+            if (!response.isSuccessful) {
+                val reason = if (response.code == 401 || response.code == 403) "session rejected" else "request failed"
+                throw IllegalArgumentException(
+                    "YouTube rejected the account profile request (HTTP ${response.code}, $reason; response body redacted).",
+                )
+            }
+            val responseBody = response.body?.string().orEmpty()
             val menu =
                 try {
-                    json.decodeFromString<AccountMenuResponse>(response.body?.string().orEmpty())
+                    json.decodeFromString<AccountMenuResponse>(responseBody)
                 } catch (_: SerializationException) {
-                    throw IllegalArgumentException("YouTube did not return an account profile.")
+                    throw IllegalArgumentException(
+                        "YouTube did not return an account profile (HTTP ${response.code}, unrecognized response; body redacted).",
+                    )
                 }
             val account =
                 menu.actions
@@ -81,7 +89,9 @@ internal class YouTubeAccountProfileClient(
                             ?.activeAccountHeaderRenderer
                             ?.toAccountInfo()
                     }
-                    ?: throw IllegalArgumentException("YouTube did not return an account profile.")
+                    ?: throw IllegalArgumentException(
+                        "YouTube did not return an account profile (HTTP ${response.code}, signed-out response).",
+                    )
             account to cookies.withRotatedCookies(rotatedYouTubeCookies(response.headers.values("Set-Cookie")))
         }
     }
