@@ -122,6 +122,7 @@ internal fun SettingsListScope.homeContent(
     }
     group(key = "home.data", header = R.string.settings_group_data) {
         page(SettingsDestination.PROFILES)
+        page(SettingsDestination.ACCOUNT)
         page(SettingsDestination.BACKUP)
         page(SettingsDestination.SYNC)
         page(SettingsDestination.HISTORY)

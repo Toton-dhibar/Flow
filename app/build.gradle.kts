@@ -346,6 +346,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.biometric.compose)
+    implementation(libs.androidx.security.crypto)
 
     // --- Image Loading ---
     implementation(libs.coil.compose)

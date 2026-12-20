@@ -1,10 +1,18 @@
 # Privacy and Permissions
 
-Flow has no account system, no analytics or telemetry SDK, no crash reporting service, and no
+Flow has no project-operated account system, analytics or telemetry SDK, crash reporting service, or
 advertising identifier. Nothing is uploaded to a server operated by the project. Watch history,
 subscriptions, playlists, downloads, and recommendation data are stored in a local Room database
 and in local DataStore preferences on the device. They leave the device only if the user explicitly
 starts a backup export or a device-to-device sync over their own local network.
+
+Users may optionally import a Netscape-format YouTube cookie file that they already own. The
+selected file is read through Android's document picker, staged briefly in app-private storage, and
+deleted immediately after parsing. The session cookie, browser User-Agent, visitor ID, and account display
+information are stored in encrypted, app-private storage. The cookie is used only for requests to
+YouTube and YouTube Music; Flow does not send it to the project or third-party services. Google can
+invalidate imported cookies, and importing cookies is an unofficial method with account risk. A
+secondary account is recommended.
 
 This document lists every permission that appears in the built APK, why it is declared, when it is
 requested, and whether the app still works without it.
@@ -207,7 +215,9 @@ project-operated proxy or relay in between.
 
 - YouTube and Google: `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, `i.ytimg.com`,
   `img.youtube.com`, `*.googlevideo.com`, `s.youtube.com`, `suggestqueries.google.com`,
-  `suggestqueries-clients6.youtube.com`. Content, metadata, thumbnails, search suggestions.
+  `suggestqueries-clients6.youtube.com`. Content, metadata, thumbnails, search suggestions. When
+  optional cookie import is enabled, account browse requests also go directly to `youtube.com` or
+  `music.youtube.com` with the imported session cookies.
 - `api.pipepipe.dev`: remote signature helper, used only as a fallback when both local decoders
   fail on a given video.
 - `music.163.com` and `api.amll.dev`: the last lyrics providers, asked only when the others have no
@@ -240,7 +250,8 @@ project-operated proxy or relay in between.
 
 ## What Flow does not do
 
-- No account, login, or user identifier of any kind.
+- No project-operated account, login, or user identifier. YouTube cookie import is optional and
+  remains off until the user selects a file.
 - No analytics, telemetry, crash reporting, or advertising SDK.
 - No background microphone, camera, or location access. Flow declares no location permission.
 - No reading or uploading of contacts, call logs, SMS, or the installed app list.
