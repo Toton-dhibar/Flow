@@ -39,6 +39,7 @@ shared_prefs	flow_language_prefs	main:utils/AppLanguageManager.kt	DEVICE	-	App l
 shared_prefs	flow_crash_prefs	main:utils/FlowCrashHandler.kt	DEVICE	-	Crash reports.
 shared_prefs	music_home_cache_prefs	main:data/recommendation/MusicRecommendationAlgorithm.kt	CACHE	-	Freshness of the music home rows, which sit in each profile's database; suffixed per profile.
 shared_prefs	flow_file_tombstones	main:data/video/VideoDownloadManager.kt	DEVICE	-	Deleted download paths.
+shared_prefs	youtube_account_secure	main:data/account/YouTubeAccountSession.kt	DEVICE	-	Imported YouTube cookies and account details are encrypted with Android Keystore for the device-level account setting.
 room_database	flow_database	main:data/local/AppDatabase.kt	PROFILE	library	Default's database; also the device database for the download tables. Other profiles open their own file of the same class.
 room_database	linked_devices	main:sync2/data/LinkedDatabaseModule.kt	DEVICE	-	Linked-devices group, roster and read positions; the group belongs to the device. Never backed up.
 profile_file	linked_store	main:sync2/data/LinkedDatabaseModule.kt	DEVICE	-	The linked group as this device holds it: roster entries, wraps and sealed log objects, served to LAN peers, and batches kept for linked profiles that aren't active. Never backed up.
@@ -96,6 +97,7 @@ files_dir	fake_stream_wall, fake_stream_wall_all	main:player/datasource/FakeStre
 no_backup_dir	headphone_resume_off	main:service/HeadphoneResume.kt	DEVICE	-	Player control; written during a switch so no headset resumes.
 no_backup_dir	aislist/	main:data/contentfilter/aislist/AiListRepository.kt	DEVICE	-	AiSList channel list and its handle index; re-downloadable, the same for every profile, never backed up or synced.
 no_backup_dir	linked_sync_running	main:sync2/service/LinkedSync.kt	DEVICE	-	An empty file that stands while a linked sync runs, so the next start skips its sync after one that never finished.
+no_backup_dir	youtube-cookies-import.tmp	main:data/account/YouTubeAccountSession.kt	DEVICE	-	Temporary staging for a user-selected cookie file; deleted immediately after parsing and never backed up.
 profile_file	ai_hidden_tally.json	main:data/contentfilter/aislist/AiHideTally.kt	PROFILE	private	The channels and artists the AI filter hid for this profile, for the settings count; never backed up or synced.
 cache_dir	innertube_http_cache/	main:FlowApplication.kt	CACHE	-	Left by the InnerTube HTTP cache older builds kept; deleted at every start.
 cache_dir	recap/, lyrics/	main:utils/SharedFiles.kt	CACHE	-	Share images from the active profile; deleted at switch.
