@@ -93,7 +93,7 @@ class YouTubeAccountSessionValidationTest {
                 "multiPageMenuRenderer": {
                   "header": {
                     "activeAccountHeaderRenderer": {
-                      "accountName": {"runs": [{"text": "Test account"}]},
+                      "accountName": {"runs": [{"text": "Test account", "navigationEndpoint": null}]},
                       "email": null,
                       "channelHandle": null,
                       "accountPhoto": {
