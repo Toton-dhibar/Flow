@@ -68,4 +68,66 @@ class NetscapeCookieFileTest {
 
         assertThat(parseNetscapeCookieFile(content).cookies).hasSize(5)
     }
+
+    @Test
+    fun `uses YouTube signing cookies and omits Google cookies from the request header`() {
+        val parsed =
+            parseNetscapeCookieFile(
+                """
+                .google.com	TRUE	/	TRUE	0	SAPISID	google-sapisid
+                .google.com	TRUE	/	TRUE	0	SID	google-sid
+                .google.co.in	TRUE	/	TRUE	0	HSID	google-in-hsid
+                .youtube.com	TRUE	/	TRUE	0	SAPISID	youtube-sapisid
+                .youtube.com	TRUE	/	TRUE	0	SID	youtube-sid
+                .youtube.com	TRUE	/	TRUE	0	SID	duplicate-sid
+                .youtube.com	TRUE	/	TRUE	0	HSID	hsid-value
+                .youtube.com	TRUE	/	TRUE	0	SSID	ssid-value
+                .youtube.com	TRUE	/	TRUE	0	LOGIN_INFO	login-value
+                """.trimIndent(),
+            )
+
+        val header = parsed.cookieHeader("www.youtube.com", "/")
+
+        assertThat(parsed.sapisid).isEqualTo("youtube-sapisid")
+        assertThat(header).contains("SID=youtube-sid")
+        assertThat(header).doesNotContain("google-sid")
+        assertThat(header).doesNotContain("google-in-hsid")
+        assertThat(header).doesNotContain("duplicate-sid")
+        assertThat(header.split("; ").count { it.startsWith("SID=") }).isEqualTo(1)
+    }
+
+    @Test
+    fun `reads optional user agent hints and defaults to desktop Chrome`() {
+        val file =
+            """
+            # Netscape HTTP Cookie File
+            # User-Agent: Mozilla/5.0 (desktop export)
+            .youtube.com	TRUE	/	TRUE	0	SID	sid-value
+            .youtube.com	TRUE	/	TRUE	0	HSID	hsid-value
+            .youtube.com	TRUE	/	TRUE	0	SSID	ssid-value
+            .youtube.com	TRUE	/	TRUE	0	SAPISID	sapisid-value
+            .youtube.com	TRUE	/	TRUE	0	LOGIN_INFO	login-value
+            """.trimIndent()
+
+        assertThat(parseNetscapeCookieFile(file).resolvedUserAgent()).isEqualTo("Mozilla/5.0 (desktop export)")
+        assertThat(parseNetscapeCookieFile(file.replace("# User-Agent: Mozilla/5.0 (desktop export)\n", "")).resolvedUserAgent())
+            .isEqualTo(DEFAULT_DESKTOP_CHROME_USER_AGENT)
+    }
+
+    @Test
+    fun `falls back to a signing cookie from another domain only when YouTube has none`() {
+        val parsed =
+            parseNetscapeCookieFile(
+                """
+                .google.com	TRUE	/	TRUE	0	__Secure-3PAPISID	google-sapisid
+                .youtube.com	TRUE	/	TRUE	0	SID	sid-value
+                .youtube.com	TRUE	/	TRUE	0	HSID	hsid-value
+                .youtube.com	TRUE	/	TRUE	0	SSID	ssid-value
+                .youtube.com	TRUE	/	TRUE	0	LOGIN_INFO	login-value
+                """.trimIndent(),
+            )
+
+        assertThat(parsed.sapisid).isEqualTo("google-sapisid")
+        assertThat(parsed.cookieHeader("www.youtube.com", "/")).doesNotContain("google-sapisid")
+    }
 }

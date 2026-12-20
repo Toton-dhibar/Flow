@@ -4909,12 +4909,12 @@
     <string name="youtube_account_sign_out">Sign out</string>
     <string name="youtube_account_sign_out_failed">Could not clear the encrypted session. Try again.</string>
     <string name="youtube_account_reimport">Your YouTube session is unavailable or expired. Import a cookie file again.</string>
-    <string name="youtube_account_instructions">Export cookies from an incognito browser window while signed in to YouTube, then close that window immediately. A secondary account is recommended. The cookie file is stored encrypted on this device and is sent only to YouTube.</string>
+    <string name="youtube_account_instructions">Export cookies from an incognito browser window while signed in to YouTube, then close that window immediately. Export cookies from the same browser/UA you used to log in; desktop browser exports are recommended. A secondary account is recommended. The cookie file is stored encrypted on this device and is sent only to YouTube.</string>
     <string name="youtube_account_disclaimer_title">Unofficial account access</string>
     <string name="youtube_account_disclaimer_body">This uses an unofficial method and carries a small account risk. A secondary account is recommended. Your cookie file is stored encrypted only on this device.</string>
     <string name="youtube_account_disclaimer_accept">Continue</string>
     <string name="youtube_account_cancel">Cancel</string>
-    <string name="youtube_account_import_failed">The cookie file could not be imported. Check that it is a valid Netscape cookie export for a signed-in YouTube account. Required cookies include SID, HSID, SSID, SAPISID (or __Secure-3PAPISID), and LOGIN_INFO.</string>
+    <string name="youtube_account_import_failed">Import failed.</string>
     <string name="youtube_account_loading">Checking cookie file…</string>
     <string name="youtube_account_import_success">YouTube account connected</string>
     <string name="youtube_account_data">Your YouTube account data</string>

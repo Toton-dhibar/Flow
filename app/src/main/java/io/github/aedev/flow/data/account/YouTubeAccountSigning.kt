@@ -25,13 +25,6 @@ internal class YouTubeAccountCredentials(
     ) = YouTubeAccountCredentials(cookies, userAgent, visitorData, accountName, avatarUrl, valid)
 }
 
-internal fun sanitizedWebViewUserAgent(userAgent: String): String =
-    userAgent
-        .replace(Regex(";\\s*wv"), "")
-        .replace(Regex("\\bVersion/[0-9]+(?:\\.[0-9]+)*\\b"), "")
-        .replace(Regex("\\s+"), " ")
-        .trim()
-
 internal fun sapisidHash(
     timestampSeconds: Long,
     sapisid: String,
@@ -69,7 +62,7 @@ internal fun accountHeaders(
     val origin = accountOrigin(host) ?: return null
     if (!credentials.valid) return null
     val cookie = credentials.cookies.cookieHeader(host, path)
-    if (cookie.isBlank()) return null
+    if (cookie.isBlank() || credentials.userAgent.isBlank()) return null
     return buildMap {
         put(
             "Cookie",
@@ -148,4 +141,23 @@ internal class YouTubeAccountInterceptor(
     }
 }
 
-private val COOKIE_NAMES = setOf("SID", "HSID", "SSID", "SAPISID", "__Secure-3PAPISID", "LOGIN_INFO")
+private val COOKIE_NAMES =
+    setOf(
+        "SID",
+        "HSID",
+        "SSID",
+        "SAPISID",
+        "__Secure-3PAPISID",
+        "__Secure-1PAPISID",
+        "__Secure-1PSID",
+        "__Secure-3PSID",
+        "LOGIN_INFO",
+        "__Secure-1PSIDTS",
+        "__Secure-3PSIDTS",
+        "SIDCC",
+        "__Secure-1PSIDCC",
+        "__Secure-3PSIDCC",
+        "VISITOR_INFO1_LIVE",
+        "PREF",
+        "YSC",
+    )

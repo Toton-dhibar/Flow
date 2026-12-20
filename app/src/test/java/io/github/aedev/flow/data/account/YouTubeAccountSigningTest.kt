@@ -31,6 +31,8 @@ class YouTubeAccountSigningTest {
             assertThat(request.header("Authorization"))
                 .isEqualTo(sapisidHash(1_700_000_000, "sapisid-value", expectedOrigin))
             assertThat(request.header("Cookie")).contains("SID=sid-value")
+            assertThat(request.header("Cookie")).doesNotContain("google-sid")
+            assertThat(request.header("Cookie")!!.split("; ").count { it.startsWith("SID=") }).isEqualTo(1)
             assertThat(request.header("X-Goog-AuthUser")).isEqualTo("0")
             assertThat(request.header("X-Goog-Visitor-Id")).isEqualTo("visitor-value")
             assertThat(request.header("User-Agent")).isEqualTo("Mozilla/5.0 test")
@@ -44,18 +46,6 @@ class YouTubeAccountSigningTest {
             listOf("Cookie", "Authorization", "Origin", "X-Origin", "Referer", "X-Goog-AuthUser", "X-Goog-Visitor-Id", "User-Agent")
                 .forEach { header -> assertThat(request.header(header)).isNull() }
         }
-    }
-
-    @Test
-    fun `sanitizes the webview user agent`() {
-        assertThat(sanitizedWebViewUserAgent("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Version/4.0 Chrome/120.0"))
-            .isEqualTo("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0")
-    }
-
-    @Test
-    fun `reads visitor data from YouTube bootstrap assignments`() {
-        assertThat(extractVisitorData("""{"visitorData":"json-value"}""")).isEqualTo("json-value")
-        assertThat(extractVisitorData("""ytcfg.set("VISITOR_DATA", "bootstrap-value")""")).isEqualTo("bootstrap-value")
     }
 
     @Test
@@ -94,7 +84,9 @@ class YouTubeAccountSigningTest {
             cookies =
                 ParsedCookieFile(
                     listOf(
+                        NetscapeCookie(".google.com", true, "/", true, 0, "SID", "google-sid"),
                         NetscapeCookie(".youtube.com", true, "/", true, 0, "SID", "sid-value"),
+                        NetscapeCookie(".youtube.com", true, "/", true, 0, "SID", "duplicate-sid"),
                     ),
                     "sapisid-value",
                 ),

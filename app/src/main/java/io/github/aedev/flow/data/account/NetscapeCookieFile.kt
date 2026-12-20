@@ -1,5 +1,8 @@
 package io.github.aedev.flow.data.account
 
+private val USER_AGENT_HINT_PATTERN =
+    Regex("""^\s*#\s*(?:user[-_ ]?agent|ua)\s*[:=]\s*(.+?)\s*$""", RegexOption.IGNORE_CASE)
+
 internal data class NetscapeCookie(
     val domain: String,
     val includeSubdomains: Boolean,
@@ -30,6 +33,7 @@ internal data class NetscapeCookie(
 internal class ParsedCookieFile(
     val cookies: List<NetscapeCookie>,
     val sapisid: String,
+    val userAgentHint: String? = null,
 ) {
     override fun toString(): String = "ParsedCookieFile(cookies=${cookies.size}, values=[REDACTED])"
 
@@ -38,20 +42,36 @@ internal class ParsedCookieFile(
         requestPath: String,
     ): String =
         cookies
-            .filter { it.appliesTo(host, requestPath) }
+            .filter {
+                val domain = it.domain.removePrefix(".")
+                (domain == "youtube.com" || domain.endsWith(".youtube.com")) &&
+                    it.appliesTo(host, requestPath)
+            }.distinctBy { it.name }
             .joinToString("; ") { "${it.name}=${it.value}" }
 
     fun withRotatedCookies(rotated: Map<String, String>): ParsedCookieFile {
         if (rotated.isEmpty()) return this
-        val updated = cookies.map { cookie -> cookie.copy(value = rotated[cookie.name] ?: cookie.value) }
-        return ParsedCookieFile(updated, rotated[sapisidName(updated)] ?: sapisid)
+        val updated =
+            cookies.map { cookie ->
+                val domain = cookie.domain.removePrefix(".")
+                val isYouTubeCookie = domain == "youtube.com" || domain.endsWith(".youtube.com")
+                cookie.copy(value = if (isYouTubeCookie) rotated[cookie.name] ?: cookie.value else cookie.value)
+            }
+        return ParsedCookieFile(updated, signingCookieValue(updated) ?: sapisid, userAgentHint)
     }
-
-    private fun sapisidName(cookies: List<NetscapeCookie>): String =
-        if (cookies.any { it.name == "SAPISID" }) "SAPISID" else "__Secure-3PAPISID"
 }
 
 internal fun parseNetscapeCookieFile(contents: String): ParsedCookieFile {
+    val userAgentHint =
+        contents
+            .lineSequence()
+            .mapNotNull { line ->
+                USER_AGENT_HINT_PATTERN
+                    .matchEntire(line)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.takeIf(String::isNotBlank)
+            }.firstOrNull()
     val cookies =
         contents
             .lineSequence()
@@ -76,20 +96,35 @@ internal fun parseNetscapeCookieFile(contents: String): ParsedCookieFile {
                     name = name,
                     value = value,
                 )
-            }.filter { it.domain.removePrefix(".") == "youtube.com" || it.domain.removePrefix(".") == "google.com" }
+            }
             .toList()
 
     val names = cookies.mapTo(mutableSetOf()) { it.name }
     val required = setOf("SID", "HSID", "SSID", "LOGIN_INFO")
     val missing = required - names
     require(missing.isEmpty()) { "Missing required YouTube cookies: ${missing.sorted().joinToString()}" }
-    val sapisid =
-        cookies.firstOrNull { it.name == "SAPISID" }?.value
-            ?: cookies.firstOrNull { it.name == "__Secure-3PAPISID" }?.value
-            ?: throw IllegalArgumentException("Missing required YouTube cookie: SAPISID or __Secure-3PAPISID")
+    val sapisid = signingCookieValue(cookies) ?: throw IllegalArgumentException("No signing cookie: SAPISID or __Secure-3PAPISID")
 
-    require(cookies.any { it.domain.removePrefix(".") == "youtube.com" }) {
+    require(cookies.any { it.isYouTubeCookie() }) {
         "The file does not contain YouTube cookies."
     }
-    return ParsedCookieFile(cookies, sapisid)
+    return ParsedCookieFile(cookies, sapisid, userAgentHint)
+}
+
+internal const val DEFAULT_DESKTOP_CHROME_USER_AGENT =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+internal fun ParsedCookieFile.resolvedUserAgent(): String = userAgentHint ?: DEFAULT_DESKTOP_CHROME_USER_AGENT
+
+private fun NetscapeCookie.isYouTubeCookie(): Boolean {
+    val normalizedDomain = domain.removePrefix(".")
+    return normalizedDomain == "youtube.com" || normalizedDomain.endsWith(".youtube.com")
+}
+
+internal fun signingCookieValue(cookies: List<NetscapeCookie>): String? {
+    val youtubeCookies = cookies.filter(NetscapeCookie::isYouTubeCookie)
+    return youtubeCookies.firstOrNull { it.name == "SAPISID" }?.value
+        ?: youtubeCookies.firstOrNull { it.name == "__Secure-3PAPISID" }?.value
+        ?: cookies.firstOrNull { it.name == "SAPISID" }?.value
+        ?: cookies.firstOrNull { it.name == "__Secure-3PAPISID" }?.value
 }

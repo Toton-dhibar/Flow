@@ -1,8 +1,12 @@
 package io.github.aedev.flow.ui.screens.settings.account
 
+import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.account.YouTubeAccountBrowsePage
 import io.github.aedev.flow.data.account.YouTubeAccountBrowseTarget
 import io.github.aedev.flow.data.account.YouTubeAccountSession
@@ -28,6 +32,7 @@ internal class YouTubeAccountViewModel
     @Inject
     constructor(
         private val session: YouTubeAccountSession,
+        @ApplicationContext private val context: Context,
     ) : SettingsViewModel() {
         val account = session.state
         private val _page = MutableStateFlow(YouTubeAccountPageState())
@@ -36,8 +41,8 @@ internal class YouTubeAccountViewModel
         private var pageLoadGeneration = 0
         private val _importing = MutableStateFlow(false)
         val importing = _importing.asStateFlow()
-        private val _importFailed = MutableStateFlow(false)
-        val importFailed = _importFailed.asStateFlow()
+        private val _importError = MutableStateFlow<String?>(null)
+        val importError = _importError.asStateFlow()
         private val _signOutFailed = MutableStateFlow(false)
         val signOutFailed = _signOutFailed.asStateFlow()
 
@@ -49,18 +54,40 @@ internal class YouTubeAccountViewModel
             cancelPageLoad()
             write {
                 _importing.value = true
-                _importFailed.value = false
+                _importError.value = null
                 _signOutFailed.value = false
                 _page.value = YouTubeAccountPageState()
                 try {
                     session.importCookieFile(uri)
                 } catch (failure: Exception) {
                     if (failure is CancellationException) throw failure
-                    _importFailed.value = true
+                    _importError.value = failure.message ?: context.getString(R.string.youtube_account_import_failed)
+                    Log.w(
+                        TAG,
+                        "Cookie import failed (${failure.javaClass.simpleName}): ${failure.message.redactSensitiveValues()}",
+                    )
                 } finally {
                     _importing.value = false
                 }
             }
+        }
+
+        private fun String?.redactSensitiveValues(): String =
+            this
+                ?.replace(SENSITIVE_HEADER_PATTERN) { match ->
+                    "${match.groupValues[1]}[REDACTED]"
+                }?.replace(SENSITIVE_VALUE_PATTERN) { match ->
+                    "${match.groupValues[1]}${match.groupValues[2]}[REDACTED]"
+                } ?: context.getString(R.string.youtube_account_import_failed)
+
+        private companion object {
+            const val TAG = "YouTubeAccount"
+            val SENSITIVE_HEADER_PATTERN =
+                Regex("""(?i)\b(cookie|authorization)\s*[:=]\s*[^\r\n]*""")
+            val SENSITIVE_VALUE_PATTERN =
+                Regex(
+                    """(?i)\b(sapisid|sid|hsid|ssid|login_info|token)\b(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)""",
+                )
         }
 
         fun signOut() {

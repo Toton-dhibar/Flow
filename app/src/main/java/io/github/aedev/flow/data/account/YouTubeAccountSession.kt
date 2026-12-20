@@ -2,7 +2,6 @@ package io.github.aedev.flow.data.account
 
 import android.content.Context
 import android.net.Uri
-import android.webkit.WebSettings
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -10,8 +9,6 @@ import io.github.aedev.flow.di.MetadataClient
 import io.github.aedev.flow.innertube.models.AccountInfo
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.YouTubeLocale
-import io.github.aedev.flow.innertube.models.body.AccountMenuBody
-import io.github.aedev.flow.innertube.models.response.AccountMenuResponse
 import io.github.aedev.flow.network.FlowRequestLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,6 +77,7 @@ internal class YouTubeAccountSession
                 ignoreUnknownKeys = true
                 explicitNulls = false
             }
+        private val profileClient = YouTubeAccountProfileClient(validationClient, json)
         private val initialCredentials = readCredentials()
 
         @Volatile
@@ -114,8 +112,7 @@ internal class YouTubeAccountSession
 
                         var parsed = parseNetscapeCookieFile(stage.readText(Charsets.UTF_8))
                         check(stage.delete()) { "Could not remove the temporary cookie file." }
-                        val userAgent = sanitizedWebViewUserAgent(WebSettings.getDefaultUserAgent(context))
-                        require(userAgent.isNotBlank()) { "Could not read the device browser User-Agent." }
+                        val userAgent = parsed.resolvedUserAgent()
                         val validation = validateCredentials(parsed, userAgent)
                         parsed = validation.cookies
                         val accountInfo = validation.accountInfo
@@ -166,7 +163,7 @@ internal class YouTubeAccountSession
                                 gl = Locale.getDefault().country,
                                 hl = Locale.getDefault().toLanguageTag(),
                             ),
-                        visitorData = credentials?.visitorData,
+                        visitorData = credentials?.visitorData?.takeIf(String::isNotBlank),
                         dataSyncId = null,
                     )
                 val body =
@@ -213,89 +210,9 @@ internal class YouTubeAccountSession
             cookies: ParsedCookieFile,
             userAgent: String,
         ): ValidationResult {
-            val (accountInfo, rotatedCookies) = fetchAccountInfo(cookies, userAgent, "")
+            val (accountInfo, rotatedCookies) = profileClient.fetchAccountInfo(cookies, userAgent, "")
             return ValidationResult(accountInfo, rotatedCookies)
         }
-
-        private fun fetchAccountInfo(
-            cookies: ParsedCookieFile,
-            userAgent: String,
-            visitorData: String,
-        ): Pair<AccountInfo, ParsedCookieFile> {
-            val requestBody =
-                json.encodeToString(
-                    AccountMenuBody(
-                        context =
-                            YouTubeClient.WEB.toContext(
-                                locale =
-                                    YouTubeLocale(
-                                        gl = Locale.getDefault().country,
-                                        hl = Locale.getDefault().toLanguageTag(),
-                                    ),
-                                visitorData = visitorData,
-                                dataSyncId = null,
-                            ),
-                    ),
-                )
-            val headers =
-                validationHeaders(
-                    cookies,
-                    userAgent,
-                    "www.youtube.com",
-                    "/youtubei/v1/account/account_menu",
-                    visitorData,
-                )
-                    ?: throw IllegalArgumentException("The file does not contain usable YouTube cookies.")
-            val request =
-                Request
-                    .Builder()
-                    .url("https://www.youtube.com/youtubei/v1/account/account_menu?prettyPrint=false")
-                    .apply { headers.forEach { (name, value) -> header(name, value) } }
-                    .header("Content-Type", "application/json")
-                    .header("X-YouTube-Client-Name", YouTubeClient.WEB.clientId)
-                    .header("X-YouTube-Client-Version", YouTubeClient.WEB.clientVersion)
-                    .post(requestBody.toRequestBody(JSON_MEDIA_TYPE))
-                    .build()
-            return baseClientCall(request).use { response ->
-                require(response.isSuccessful) { "YouTube rejected the account profile request (${response.code})." }
-                val body = response.body?.string().orEmpty()
-                val menu = json.decodeFromString<AccountMenuResponse>(body)
-                val account =
-                    menu.actions
-                        .firstOrNull()
-                        ?.openPopupAction
-                        ?.popup
-                        ?.multiPageMenuRenderer
-                        ?.header
-                        ?.activeAccountHeaderRenderer
-                        ?.toAccountInfo()
-                        ?: throw IllegalArgumentException("YouTube did not return an account profile.")
-                account to cookies.withRotatedCookies(rotatedYouTubeCookies(response.headers.values("Set-Cookie")))
-            }
-        }
-
-        private fun validationHeaders(
-            cookies: ParsedCookieFile,
-            userAgent: String,
-            host: String,
-            path: String,
-            visitorData: String = "",
-        ): Map<String, String>? =
-            accountHeaders(
-                credentials =
-                    YouTubeAccountCredentials(
-                        cookies = cookies,
-                        userAgent = userAgent,
-                        visitorData = visitorData,
-                        accountName = "",
-                        avatarUrl = null,
-                    ),
-                host = host,
-                path = path,
-                timestampSeconds = System.currentTimeMillis() / 1000,
-            )
-
-        private fun baseClientCall(request: Request) = validationClient.newCall(request).execute()
 
         private fun copyCookieFile(
             input: java.io.InputStream,
@@ -352,10 +269,7 @@ internal class YouTubeAccountSession
                 cookies.map {
                     NetscapeCookie(it.domain, it.includeSubdomains, it.path, it.secure, it.expiresAtSeconds, it.name, it.value)
                 }
-            val sapisid =
-                parsedCookies.firstOrNull { it.name == "SAPISID" }?.value
-                    ?: parsedCookies.firstOrNull { it.name == "__Secure-3PAPISID" }?.value
-                    ?: error("No signing cookie.")
+            val sapisid = signingCookieValue(parsedCookies) ?: error("No signing cookie.")
             return YouTubeAccountCredentials(
                 cookies = ParsedCookieFile(parsedCookies, sapisid),
                 userAgent = userAgent,
@@ -423,9 +337,3 @@ internal class YouTubeAccountSession
             val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         }
     }
-
-internal fun extractVisitorData(html: String): String? =
-    Regex("""["']?(?:visitorData|VISITOR_DATA)["']?\s*[:,]\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-        .find(html)
-        ?.groupValues
-        ?.get(1)

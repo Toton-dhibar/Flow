@@ -39,7 +39,7 @@ internal fun YouTubeAccountScreen(
     val account by viewModel.account.collectAsStateWithLifecycle()
     val page by viewModel.page.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
-    val importFailed by viewModel.importFailed.collectAsStateWithLifecycle()
+    val importError by viewModel.importError.collectAsStateWithLifecycle()
     val signOutFailed by viewModel.signOutFailed.collectAsStateWithLifecycle()
     val accountInfo = account.account
     var showDisclaimer by rememberSaveable { mutableStateOf(false) }
@@ -188,10 +188,10 @@ internal fun YouTubeAccountScreen(
                     )
                 }
             }
-            if (importFailed) {
+            importError?.let { error ->
                 item("youtube-account.import-error") {
                     Text(
-                        text = stringResource(R.string.youtube_account_import_failed),
+                        text = error,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(16.dp),
                     )
