@@ -73,12 +73,13 @@ internal class YouTubeAccountProfileClient(
                 }
             val renderer =
                 menu.actions
-                    .firstOrNull()
-                    ?.openPopupAction
-                    ?.popup
-                    ?.multiPageMenuRenderer
-                    ?.header
-                    ?.activeAccountHeaderRenderer
+                    .firstNotNullOfOrNull { action ->
+                        action.openPopupAction
+                            .popup
+                            .multiPageMenuRenderer
+                            .header
+                            ?.activeAccountHeaderRenderer
+                    }
                     ?: throw IllegalArgumentException("YouTube did not return an account profile.")
             val name =
                 renderer.accountName.runs?.firstOrNull()?.text?.takeIf(String::isNotBlank)

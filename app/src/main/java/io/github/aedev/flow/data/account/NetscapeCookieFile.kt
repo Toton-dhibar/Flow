@@ -2,6 +2,7 @@ package io.github.aedev.flow.data.account
 
 private val USER_AGENT_HINT_PATTERN =
     Regex("""^\s*#\s*(?:user[-_ ]?agent|ua)\s*[:=]\s*(.+?)\s*$""", RegexOption.IGNORE_CASE)
+private val GOOGLE_COOKIE_DOMAIN_PATTERN = Regex("""(?:^|\.)google\.[a-z.]+$""")
 
 internal data class NetscapeCookie(
     val domain: String,
@@ -97,6 +98,7 @@ internal fun parseNetscapeCookieFile(contents: String): ParsedCookieFile {
                     value = value,
                 )
             }
+            .filter { it.isAccountCookieDomain() }
             .toList()
 
     val names = cookies.mapTo(mutableSetOf()) { it.name }
@@ -120,6 +122,9 @@ private fun NetscapeCookie.isYouTubeCookie(): Boolean {
     val normalizedDomain = domain.removePrefix(".")
     return normalizedDomain == "youtube.com" || normalizedDomain.endsWith(".youtube.com")
 }
+
+private fun NetscapeCookie.isAccountCookieDomain(): Boolean =
+    isYouTubeCookie() || GOOGLE_COOKIE_DOMAIN_PATTERN.matches(domain.removePrefix("."))
 
 internal fun signingCookieValue(cookies: List<NetscapeCookie>): String? {
     val youtubeCookies = cookies.filter(NetscapeCookie::isYouTubeCookie)
