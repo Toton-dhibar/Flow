@@ -90,8 +90,13 @@ internal fun parseYouTubeAccountBrowsePage(
                 element.values.forEach(::visit)
             }
 
-            is JsonArray -> element.forEach(::visit)
-            else -> Unit
+            is JsonArray -> {
+                element.forEach(::visit)
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
 
@@ -128,30 +133,48 @@ private fun JsonObject.titleValue(): String? =
 private fun findText(element: JsonElement): String? =
     element.textValue()
         ?: when (element) {
-            is JsonObject -> element.values.firstNotNullOfOrNull(::findText)
-            is JsonArray -> element.firstNotNullOfOrNull(::findText)
-            else -> null
+            is JsonObject -> {
+                element.values.firstNotNullOfOrNull(::findText)
+            }
+
+            is JsonArray -> {
+                element.firstNotNullOfOrNull(::findText)
+            }
+
+            else -> {
+                null
+            }
         }
 
 private fun JsonElement.textValue(): String? =
     when (this) {
-        is JsonPrimitive -> contentOrNull
+        is JsonPrimitive -> {
+            contentOrNull
+        }
+
         is JsonObject -> {
             this["simpleText"]?.jsonPrimitiveOrNull()?.contentOrNull
                 ?: this["content"]?.jsonPrimitiveOrNull()?.contentOrNull
                 ?: (this["runs"] as? JsonArray)?.let { runs ->
                     runs.joinToString("") { run ->
-                        (run as? JsonObject)?.get("text")?.jsonPrimitiveOrNull()?.contentOrNull.orEmpty()
+                        (run as? JsonObject)
+                            ?.get("text")
+                            ?.jsonPrimitiveOrNull()
+                            ?.contentOrNull
+                            .orEmpty()
                     }
                 }
         }
 
-        else -> null
+        else -> {
+            null
+        }
     }
 
 private fun JsonObject.thumbnailUrl(): String? {
     val thumbnail = this["thumbnail"] ?: this["contentImage"] ?: return null
     val urls = mutableListOf<String>()
+
     fun find(element: JsonElement) {
         when (element) {
             is JsonObject -> {
@@ -159,8 +182,13 @@ private fun JsonObject.thumbnailUrl(): String? {
                 element.values.forEach(::find)
             }
 
-            is JsonArray -> element.forEach(::find)
-            else -> Unit
+            is JsonArray -> {
+                element.forEach(::find)
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
     find(thumbnail)

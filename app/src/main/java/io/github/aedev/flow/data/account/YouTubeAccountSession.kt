@@ -8,7 +8,6 @@ import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.di.MetadataClient
 import io.github.aedev.flow.innertube.models.AccountInfo
-import io.github.aedev.flow.innertube.models.Context as InnerTubeContext
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.YouTubeLocale
 import io.github.aedev.flow.innertube.models.body.AccountMenuBody
@@ -33,6 +32,7 @@ import java.io.File
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import io.github.aedev.flow.innertube.models.Context as InnerTubeContext
 
 internal data class YouTubeAccountState(
     val signedIn: Boolean = false,
@@ -75,8 +75,13 @@ internal class YouTubeAccountSession
                 .followRedirects(false)
                 .followSslRedirects(false)
                 .build()
-        private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+        private val json =
+            Json {
+                ignoreUnknownKeys = true
+                explicitNulls = false
+            }
         private val initialCredentials = readCredentials()
+
         @Volatile
         private var credentials: YouTubeAccountCredentials? = initialCredentials.credentials
 
@@ -278,14 +283,15 @@ internal class YouTubeAccountSession
                 val body = response.body?.string().orEmpty()
                 val menu = json.decodeFromString<AccountMenuResponse>(body)
                 val account =
-                    menu.actions.firstOrNull()
-                    ?.openPopupAction
-                    ?.popup
-                    ?.multiPageMenuRenderer
-                    ?.header
-                    ?.activeAccountHeaderRenderer
-                    ?.toAccountInfo()
-                    ?: throw IllegalArgumentException("YouTube did not return an account profile.")
+                    menu.actions
+                        .firstOrNull()
+                        ?.openPopupAction
+                        ?.popup
+                        ?.multiPageMenuRenderer
+                        ?.header
+                        ?.activeAccountHeaderRenderer
+                        ?.toAccountInfo()
+                        ?: throw IllegalArgumentException("YouTube did not return an account profile.")
                 account to cookies.withRotatedCookies(rotatedYouTubeCookies(response.headers.values("Set-Cookie")))
             }
         }
@@ -368,9 +374,10 @@ internal class YouTubeAccountSession
                 cookies.map {
                     NetscapeCookie(it.domain, it.includeSubdomains, it.path, it.secure, it.expiresAtSeconds, it.name, it.value)
                 }
-            val sapisid = parsedCookies.firstOrNull { it.name == "SAPISID" }?.value
-                ?: parsedCookies.firstOrNull { it.name == "__Secure-3PAPISID" }?.value
-                ?: error("No signing cookie.")
+            val sapisid =
+                parsedCookies.firstOrNull { it.name == "SAPISID" }?.value
+                    ?: parsedCookies.firstOrNull { it.name == "__Secure-3PAPISID" }?.value
+                    ?: error("No signing cookie.")
             return YouTubeAccountCredentials(
                 cookies = ParsedCookieFile(parsedCookies, sapisid),
                 userAgent = userAgent,

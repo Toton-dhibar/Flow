@@ -1,6 +1,6 @@
 package io.github.aedev.flow.data.account
 
-import com.google.common.truth.assertThat
+import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
 

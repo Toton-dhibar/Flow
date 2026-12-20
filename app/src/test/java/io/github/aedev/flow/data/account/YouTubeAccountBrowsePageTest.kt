@@ -1,6 +1,6 @@
 package io.github.aedev.flow.data.account
 
-import com.google.common.truth.assertThat
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class YouTubeAccountBrowsePageTest {
@@ -25,8 +25,18 @@ class YouTubeAccountBrowsePageTest {
             )
 
         assertThat(page.items).hasSize(1)
-        assertThat(page.items.single().video?.title).isEqualTo("Account video")
-        assertThat(page.items.single().video?.channelName).isEqualTo("Channel name")
+        assertThat(
+            page.items
+                .single()
+                .video
+                ?.title,
+        ).isEqualTo("Account video")
+        assertThat(
+            page.items
+                .single()
+                .video
+                ?.channelName,
+        ).isEqualTo("Channel name")
         assertThat(page.continuation).isEqualTo("next-page")
     }
 
@@ -38,6 +48,11 @@ class YouTubeAccountBrowsePageTest {
                 music = true,
             )
 
-        assertThat(page.items.single().video?.isMusic).isTrue()
+        assertThat(
+            page.items
+                .single()
+                .video
+                ?.isMusic,
+        ).isTrue()
     }
 }

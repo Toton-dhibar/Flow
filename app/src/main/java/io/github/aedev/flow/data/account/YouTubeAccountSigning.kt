@@ -15,8 +15,7 @@ internal class YouTubeAccountCredentials(
 ) {
     override fun toString(): String = "YouTubeAccountCredentials(valid=$valid, values=[REDACTED])"
 
-    fun withRotatedCookies(rotated: Map<String, String>): YouTubeAccountCredentials =
-        copy(cookies = cookies.withRotatedCookies(rotated))
+    fun withRotatedCookies(rotated: Map<String, String>): YouTubeAccountCredentials = copy(cookies = cookies.withRotatedCookies(rotated))
 
     fun invalidated(): YouTubeAccountCredentials = copy(valid = false)
 
@@ -48,13 +47,17 @@ internal fun rotatedYouTubeCookies(setCookieHeaders: List<String>): Map<String, 
 
 internal fun accountOrigin(host: String): String? =
     when {
-        host == "youtube.com" || host.endsWith(".youtube.com") ->
+        host == "youtube.com" || host.endsWith(".youtube.com") -> {
             if (host == "music.youtube.com" || host.endsWith(".music.youtube.com")) {
                 "https://music.youtube.com"
             } else {
                 "https://www.youtube.com"
             }
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }
 
 internal fun accountHeaders(
@@ -108,9 +111,11 @@ internal class YouTubeAccountInterceptor(
                 timestampSeconds = nowSeconds(),
             ) ?: return chain.proceed(original.withoutAccountHeaders())
         val request =
-            original.newBuilder().apply {
-                headers.forEach { (name, value) -> header(name, value) }
-            }.build()
+            original
+                .newBuilder()
+                .apply {
+                    headers.forEach { (name, value) -> header(name, value) }
+                }.build()
         val response = chain.proceed(request)
         val signInRedirect =
             response.code in 300..399 &&

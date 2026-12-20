@@ -53,7 +53,8 @@ internal class ParsedCookieFile(
 
 internal fun parseNetscapeCookieFile(contents: String): ParsedCookieFile {
     val cookies =
-        contents.lineSequence()
+        contents
+            .lineSequence()
             .mapNotNull { line ->
                 if (line.isBlank()) return@mapNotNull null
                 val httpOnly = line.startsWith("#HttpOnly_")
