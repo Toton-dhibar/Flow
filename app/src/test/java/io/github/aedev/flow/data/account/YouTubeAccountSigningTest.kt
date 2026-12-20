@@ -31,6 +31,7 @@ class YouTubeAccountSigningTest {
             assertThat(request.header("Authorization"))
                 .isEqualTo(sapisidHash(1_700_000_000, "sapisid-value", expectedOrigin))
             assertThat(request.header("Cookie")).contains("SID=sid-value")
+            assertThat(request.header("X-Goog-AuthUser")).isEqualTo("0")
             assertThat(request.header("X-Goog-Visitor-Id")).isEqualTo("visitor-value")
             assertThat(request.header("User-Agent")).isEqualTo("Mozilla/5.0 test")
         }
