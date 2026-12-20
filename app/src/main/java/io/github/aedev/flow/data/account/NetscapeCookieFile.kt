@@ -143,6 +143,7 @@ private fun NetscapeCookie.isAccountCookieDomain(): Boolean =
 
 internal fun signingCookieValue(cookies: List<NetscapeCookie>): String? {
     val youtubeCookies = cookies.filter(NetscapeCookie::isYouTubeCookie)
+
     fun value(name: String): String? =
         youtubeCookies.firstOrNull { it.name == name && it.domain == ".youtube.com" }?.value
             ?: youtubeCookies.firstOrNull { it.name == name }?.value

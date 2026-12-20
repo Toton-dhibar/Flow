@@ -51,10 +51,11 @@ class YouTubeAccountSigningTest {
 
     @Test
     fun `omits visitor header when visitor data is empty`() {
-        val request = intercept(
-            "https://www.youtube.com/youtubei/v1/browse",
-            sessionCredentials = credentials(visitorData = ""),
-        )
+        val request =
+            intercept(
+                "https://www.youtube.com/youtubei/v1/browse",
+                sessionCredentials = credentials(visitorData = ""),
+            )
 
         assertThat(request.header("X-Goog-Visitor-Id")).isNull()
         assertThat(request.header("User-Agent")).isEqualTo("Mozilla/5.0 test")

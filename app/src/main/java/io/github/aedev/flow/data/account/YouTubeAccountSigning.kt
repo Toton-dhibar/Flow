@@ -38,8 +38,7 @@ internal fun rotatedYouTubeCookies(setCookieHeaders: List<String>): Map<String, 
             if (pair.size != 2 || pair[0] !in COOKIE_NAMES) null else pair[0] to pair[1]
         }.toMap()
 
-internal fun accountOrigin(host: String): String? =
-    if (host == "youtube.com" || host.endsWith(".youtube.com")) "https://$host" else null
+internal fun accountOrigin(host: String): String? = if (host == "youtube.com" || host.endsWith(".youtube.com")) "https://$host" else null
 
 internal fun accountHeaders(
     credentials: YouTubeAccountCredentials,
