@@ -118,13 +118,12 @@ internal class YouTubeAccountSession
                         require(userAgent.isNotBlank()) { "Could not read the device browser User-Agent." }
                         val validation = validateCredentials(parsed, userAgent)
                         parsed = validation.cookies
-                        val (accountInfo, refreshedCookies) = fetchAccountInfo(parsed, userAgent, validation.visitorData)
-                        parsed = refreshedCookies
+                        val accountInfo = validation.accountInfo
                         val candidate =
                             YouTubeAccountCredentials(
                                 cookies = parsed,
                                 userAgent = userAgent,
-                                visitorData = validation.visitorData,
+                                visitorData = "",
                                 accountName = accountInfo.name,
                                 avatarUrl = accountInfo.thumbnailUrl,
                             )
@@ -214,29 +213,8 @@ internal class YouTubeAccountSession
             cookies: ParsedCookieFile,
             userAgent: String,
         ): ValidationResult {
-            val url = "https://www.youtube.com/"
-            val headers =
-                validationHeaders(cookies, userAgent, "www.youtube.com", "/")
-                    ?: throw IllegalArgumentException("The file does not contain usable YouTube cookies.")
-            val request =
-                Request
-                    .Builder()
-                    .url(url)
-                    .apply { headers.forEach { (name, value) -> header(name, value) } }
-                    .get()
-                    .build()
-            return baseClientCall(request).use { response ->
-                require(response.isSuccessful) { "YouTube rejected the cookie file (${response.code})." }
-                val html = response.body?.string().orEmpty()
-                require("LOGGED_IN" in html) { "YouTube did not confirm a signed-in session for this cookie file." }
-                val visitorData =
-                    extractVisitorData(html)
-                        ?: throw IllegalArgumentException("YouTube confirmed the session, but its visitor ID could not be read.")
-                ValidationResult(
-                    visitorData = visitorData,
-                    cookies = cookies.withRotatedCookies(rotatedYouTubeCookies(response.headers.values("Set-Cookie"))),
-                )
-            }
+            val (accountInfo, rotatedCookies) = fetchAccountInfo(cookies, userAgent, "")
+            return ValidationResult(accountInfo, rotatedCookies)
         }
 
         private fun fetchAccountInfo(
@@ -398,7 +376,7 @@ internal class YouTubeAccountSession
         }
 
         private data class ValidationResult(
-            val visitorData: String,
+            val accountInfo: AccountInfo,
             val cookies: ParsedCookieFile,
         )
 
