@@ -91,6 +91,7 @@ internal object DestinationIndex {
             SettingsDestination.SYNC -> R.string.sync_devices_summary
             SettingsDestination.PROFILES -> R.string.profiles_summary
             SettingsDestination.PROFILE_EDIT -> null
+            SettingsDestination.ACCOUNT -> R.string.youtube_account_summary
             SettingsDestination.HISTORY -> R.string.settings_history_summary
             SettingsDestination.DOWNLOADS -> R.string.settings_downloads_summary
             SettingsDestination.LOCAL_MEDIA -> R.string.settings_local_media_summary

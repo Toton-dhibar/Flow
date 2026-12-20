@@ -346,6 +346,7 @@ class StoreScopeGuardTest {
                 NamedCall("prefs_datastore", Regex("""(?<!fun )\bsafePreferencesDataStore\("""), "name", 0),
                 NamedCall("typed_datastore", Regex("""\bby\s+dataStore\("""), "fileName", 0),
                 NamedCall("shared_prefs", Regex("""\bgetSharedPreferences\("""), "name", 0),
+                NamedCall("shared_prefs", Regex("""\bEncryptedSharedPreferences\.create\("""), "fileName", 1),
                 NamedCall("room_database", Regex("""\bdatabaseBuilder\("""), "name", 2),
             )
 
