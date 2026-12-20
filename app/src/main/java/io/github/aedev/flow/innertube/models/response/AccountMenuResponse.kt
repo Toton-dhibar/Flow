@@ -37,7 +37,12 @@ data class AccountMenuResponse(
                             val accountPhoto: Thumbnails? = null,
                         ) {
                             fun toAccountInfo(): AccountInfo? {
-                                val name = accountName?.runs?.firstOrNull()?.text?.takeIf(String::isNotBlank) ?: return null
+                                val name =
+                                    accountName
+                                        ?.runs
+                                        ?.firstOrNull()
+                                        ?.text
+                                        ?.takeIf(String::isNotBlank) ?: return null
                                 return AccountInfo(
                                     name = name,
                                     email = email?.runs?.first()?.text,

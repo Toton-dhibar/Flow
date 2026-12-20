@@ -97,8 +97,7 @@ internal fun parseNetscapeCookieFile(contents: String): ParsedCookieFile {
                     name = name,
                     value = value,
                 )
-            }
-            .filter { it.isAccountCookieDomain() }
+            }.filter { it.isAccountCookieDomain() }
             .toList()
 
     val names = cookies.mapTo(mutableSetOf()) { it.name }
